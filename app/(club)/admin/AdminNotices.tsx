@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
 import { Button, Field } from "@/components/Field";
 import { formatDate } from "@/lib/format";
 import type { Notice } from "@/lib/types";
@@ -10,6 +11,7 @@ import { Status, useAction } from "./useAction";
 export function AdminNotices({ notices }: { notices: Notice[] }) {
   const { pending, status, run } = useAction();
   const [writing, setWriting] = useState(false);
+  const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
 
   return (
     <section aria-labelledby="notices-admin-heading">
@@ -62,11 +64,15 @@ export function AdminNotices({ notices }: { notices: Notice[] }) {
               <button
                 disabled={pending}
                 className="text-sm text-oxblood hover:text-ink disabled:opacity-50"
-                onClick={() => {
-                  if (confirm(`Remove the notice "${n.title}"? Members will no longer see it.`)) {
-                    run(() => removeNotice(n.id));
-                  }
-                }}
+                onClick={() =>
+                  setConfirming({
+                    title: "Remove this notice?",
+                    body: `"${n.title}" will no longer appear on members' Notices page.`,
+                    confirmLabel: "Remove notice",
+                    danger: true,
+                    onConfirm: () => run(() => removeNotice(n.id)),
+                  })
+                }
               >
                 Remove
               </button>
@@ -74,6 +80,8 @@ export function AdminNotices({ notices }: { notices: Notice[] }) {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
     </section>
   );
 }

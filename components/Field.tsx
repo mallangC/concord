@@ -22,12 +22,13 @@ export function Button({
   variant = "solid",
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "solid" | "quiet";
+  variant?: "solid" | "quiet" | "danger";
 }) {
-  const look =
-    variant === "solid"
-      ? "bg-green text-paper hover:bg-green-deep"
-      : "border border-green/30 text-green hover:border-green";
+  const look = {
+    solid: "bg-green text-paper hover:bg-green-deep",
+    quiet: "border border-green/30 text-green hover:border-green",
+    danger: "bg-oxblood text-paper hover:bg-[#5e2222]",
+  }[variant];
   return (
     <button
       className={`rounded-[2px] px-5 py-2.5 text-[0.95rem] transition-colors disabled:opacity-50 ${look} ${className}`}

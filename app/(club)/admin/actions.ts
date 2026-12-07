@@ -82,6 +82,32 @@ export async function setRole(memberId: string, role: "member" | "admin"): Promi
   };
 }
 
+/**
+ * Deletes a member's account. Their profile and replies go with it
+ * (on delete cascade). Admins must be made members first.
+ */
+export async function removeMember(memberId: string): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (memberId === me.id) return { ok: false, error: "You can't remove your own account." };
+
+  const supabase = await createClient();
+  const { data: target, error: readError } = await supabase
+    .from("profiles")
+    .select("full_name, email, role")
+    .eq("id", memberId)
+    .single();
+  if (readError || !target) return { ok: false, error: "That member couldn't be found. Refresh the page and try again." };
+  if (target.role === "admin") {
+    return { ok: false, error: `${target.full_name || target.email} is an admin. Remove their admin role first.` };
+  }
+
+  const { error } = await createAdminClient().auth.admin.deleteUser(memberId);
+  if (error) return { ok: false, error: "The member couldn't be removed. Try again." };
+
+  refresh();
+  return { ok: true, message: `${target.full_name || target.email} has been removed from the club.` };
+}
+
 export async function sendResetLink(email: string): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();

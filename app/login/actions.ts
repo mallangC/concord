@@ -33,9 +33,16 @@ export async function requestReset(email: string): Promise<ActionResult> {
   const supabase = await createClient();
   // The email template builds the link; see supabase/email-templates/recovery.html.
   const { error } = await supabase.auth.resetPasswordForEmail(email);
-  // Report success either way, so the form never reveals who is a member.
-  if (error?.status === 429) {
-    return { ok: false, error: "Too many reset emails have been sent. Try again in an hour." };
+  // Supabase answers the same way for unknown addresses, so showing real
+  // errors (rate limits, mail delivery) never reveals who is a member.
+  if (error) {
+    console.error("resetPasswordForEmail failed", error.status, error.code, error.message);
+    return {
+      ok: false,
+      error: error.status === 429
+        ? "A reset email was sent recently. Wait a minute, then try again."
+        : "The reset email couldn't be sent. Try again in a few minutes, or contact the secretary.",
+    };
   }
   return { ok: true };
 }

@@ -40,8 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-Claude.md
-supabase
+/Claude.md
+/supabase
 # cloudflare
 .open-next
 .wrangler

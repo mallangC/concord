@@ -33,10 +33,10 @@ async function AdminSections() {
   ]);
   return (
     <div className="mt-14 space-y-24">
-      <AdminMembers members={members} myId={me.id} />
+      <AdminMembers members={members} me={me} />
       <AdminEvents
         events={[...events].reverse()}
-        members={members.filter((m) => m.access !== "invited")}
+        members={members.filter((m) => m.access !== "invited" && m.role !== "owner")}
         replies={replies}
         today={todayInTokyo()}
       />

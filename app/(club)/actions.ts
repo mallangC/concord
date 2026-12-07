@@ -10,6 +10,9 @@ export async function setReply(
   reply: "accepted" | "declined",
 ): Promise<ActionResult> {
   const member = await getMember();
+  if (member.role === "owner") {
+    return { ok: false, error: "You are hosting this event, so no reply is needed." };
+  }
   const supabase = await createClient();
   const { error } = await supabase
     .from("rsvps")

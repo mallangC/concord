@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Invitation } from "@/components/Invitation";
-import { getEvents, getMyReplies } from "@/lib/dal";
+import { getEvents, getMember, getMyReplies } from "@/lib/dal";
 import { formatDate, todayInTokyo } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Events" };
@@ -24,7 +24,8 @@ export default function EventsPage() {
 }
 
 async function EventList() {
-  const [events, replies] = await Promise.all([getEvents(), getMyReplies()]);
+  const [member, events, replies] = await Promise.all([getMember(), getEvents(), getMyReplies()]);
+  const host = member.role === "owner";
   const today = todayInTokyo();
   const upcoming = events.filter((e) => e.date >= today);
   const past = events.filter((e) => e.date < today).reverse();
@@ -41,6 +42,7 @@ async function EventList() {
             event={e}
             reply={replies[e.id] ?? "awaiting"}
             closed={e.replyBy < today}
+            host={host}
           />
         ))}
       </div>
@@ -61,7 +63,7 @@ async function EventList() {
                   <span className="ml-3 text-sm text-moss">{formatDate(e.date)}</span>
                 </span>
                 <span className="text-sm text-moss">
-                  {pastLabel[replies[e.id] ?? "awaiting"]}
+                  {host ? "You hosted" : pastLabel[replies[e.id] ?? "awaiting"]}
                 </span>
               </li>
             ))}

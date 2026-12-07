@@ -43,6 +43,7 @@ async function Dashboard() {
                 event={next}
                 reply={replies[next.id] ?? "awaiting"}
                 closed={next.replyBy < today}
+                host={member.role === "owner"}
                 compact
               />
               <p className="mt-8 text-center">

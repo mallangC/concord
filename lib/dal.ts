@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "./supabase/server";
-import type { ClubEvent, Member, Notice, Reply } from "./types";
+import { isAdmin, type ClubEvent, type Member, type Notice, type Reply } from "./types";
 
 type ProfileRow = {
   id: string;
@@ -69,7 +69,7 @@ export const getMember = cache(async (): Promise<Member> => {
 
 export async function requireAdmin() {
   const member = await getMember();
-  if (member.role !== "admin") redirect("/members");
+  if (!isAdmin(member.role)) redirect("/members");
   return member;
 }
 

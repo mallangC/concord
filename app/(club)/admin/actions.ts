@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/dal";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { CITIES, type ActionResult, type City, type Reply } from "@/lib/types";
+import { CITIES, type ActionResult, type City, type Reply, type Role } from "@/lib/types";
 
 const text = (f: FormData, key: string) => String(f.get(key) ?? "").trim();
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -35,9 +35,30 @@ export async function inviteMember(form: FormData): Promise<ActionResult> {
   return { ok: true, message: `Invitation sent to ${name}.` };
 }
 
+/** Reads the member an action is aimed at. */
+async function getTarget(memberId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("full_name, email, role")
+    .eq("id", memberId)
+    .single<{ full_name: string; email: string; role: Role }>();
+  return data ? { name: data.full_name || data.email, role: data.role } : null;
+}
+
+const notFound: ActionResult = { ok: false, error: "That member couldn't be found. Refresh the page and try again." };
+
 export async function setAccess(memberId: string, access: "active" | "suspended"): Promise<ActionResult> {
   const me = await requireAdmin();
   if (memberId === me.id) return { ok: false, error: "You can't suspend your own access." };
+
+  // Checked before the ban, which bypasses the database rules.
+  const target = await getTarget(memberId);
+  if (!target) return notFound;
+  if (target.role === "owner") return { ok: false, error: "The owner's access can't be changed." };
+  if (target.role === "admin" && me.role !== "owner") {
+    return { ok: false, error: "Only the owner can suspend or restore an admin." };
+  }
 
   const admin = createAdminClient();
   // Banning stops sign-in and ends existing sessions at their next refresh.
@@ -64,9 +85,12 @@ export async function setAccess(memberId: string, access: "active" | "suspended"
 
 export async function setRole(memberId: string, role: "member" | "admin"): Promise<ActionResult> {
   const me = await requireAdmin();
-  if (memberId === me.id && role === "member") {
-    return { ok: false, error: "Ask another admin to remove your admin role." };
-  }
+  if (me.role !== "owner") return { ok: false, error: "Only the owner can make or remove admins." };
+  if (memberId === me.id) return { ok: false, error: "The owner's role can't be changed here." };
+  const target = await getTarget(memberId);
+  if (!target) return notFound;
+  if (target.role === "owner") return { ok: false, error: "The owner's role can't be changed here." };
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
@@ -90,22 +114,17 @@ export async function removeMember(memberId: string): Promise<ActionResult> {
   const me = await requireAdmin();
   if (memberId === me.id) return { ok: false, error: "You can't remove your own account." };
 
-  const supabase = await createClient();
-  const { data: target, error: readError } = await supabase
-    .from("profiles")
-    .select("full_name, email, role")
-    .eq("id", memberId)
-    .single();
-  if (readError || !target) return { ok: false, error: "That member couldn't be found. Refresh the page and try again." };
-  if (target.role === "admin") {
-    return { ok: false, error: `${target.full_name || target.email} is an admin. Remove their admin role first.` };
+  const target = await getTarget(memberId);
+  if (!target) return notFound;
+  if (target.role !== "member") {
+    return { ok: false, error: `${target.name} is an admin. The owner must remove their admin role first.` };
   }
 
   const { error } = await createAdminClient().auth.admin.deleteUser(memberId);
   if (error) return { ok: false, error: "The member couldn't be removed. Try again." };
 
   refresh();
-  return { ok: true, message: `${target.full_name || target.email} has been removed from the club.` };
+  return { ok: true, message: `${target.name} has been removed from the club.` };
 }
 
 export async function sendResetLink(email: string): Promise<ActionResult> {
@@ -147,6 +166,9 @@ export async function createEvent(form: FormData): Promise<ActionResult> {
 
 export async function setMemberReply(eventId: string, memberId: string, reply: Reply): Promise<ActionResult> {
   await requireAdmin();
+  if ((await getTarget(memberId))?.role === "owner") {
+    return { ok: false, error: "The owner hosts every event and doesn't reply." };
+  }
   const supabase = await createClient();
   const { error } =
     reply === "awaiting"

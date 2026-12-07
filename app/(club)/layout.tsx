@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ClubNav } from "@/components/ClubNav";
 import { getMember } from "@/lib/dal";
+import { isAdmin } from "@/lib/types";
 
 export default function ClubLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -17,5 +18,5 @@ export default function ClubLayout({ children }: { children: React.ReactNode }) 
 
 async function MemberNav() {
   const member = await getMember();
-  return <ClubNav isAdmin={member.role === "admin"} />;
+  return <ClubNav isAdmin={isAdmin(member.role)} />;
 }

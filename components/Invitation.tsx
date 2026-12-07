@@ -5,6 +5,7 @@ import { setReply } from "@/app/(club)/actions";
 import { formatDate } from "@/lib/format";
 import type { ClubEvent, Reply } from "@/lib/types";
 import { Button } from "./Field";
+import { Monogram } from "./Monogram";
 
 type Props = {
   event: ClubEvent;
@@ -12,10 +13,12 @@ type Props = {
   /** Past the reply date, in Tokyo time. */
   closed: boolean;
   compact?: boolean;
+  /** The owner hosts every event, so they are not asked to reply. */
+  host?: boolean;
 };
 
 /** An event set as a printed invitation, with the reply beneath it. */
-export function Invitation({ event, reply, closed, compact = false }: Props) {
+export function Invitation({ event, reply, closed, compact = false, host = false }: Props) {
   const [shown, setShown] = useOptimistic(reply);
   const [pending, startTransition] = useTransition();
   const [changing, setChanging] = useState(false);
@@ -39,6 +42,8 @@ export function Invitation({ event, reply, closed, compact = false }: Props) {
           compact ? "px-6 py-10" : "px-6 py-12 sm:px-14 sm:py-16"
         }`}
       >
+        {/* The club's mark heads the card, as on printed invitation stock. */}
+        {!compact && <Monogram size={64} className="mx-auto mb-8 text-brass" />}
         <p className="italic text-moss">
           {event.kind === "occasion"
             ? "The committee requests the pleasure of your company for a"
@@ -51,7 +56,8 @@ export function Invitation({ event, reply, closed, compact = false }: Props) {
         >
           {event.title}
         </h3>
-        <p className="mt-6 text-lg">
+        <Flourish />
+        <p className="text-lg">
           {formatDate(event.date, { weekday: "long" })}
           <br />
           {event.time}
@@ -66,18 +72,26 @@ export function Invitation({ event, reply, closed, compact = false }: Props) {
             {event.note}
           </p>
         )}
-        <p className="mt-6 text-sm text-moss">
-          Dress: {event.dress}
-          <br />
-          Please reply by {formatDate(event.replyBy, { year: undefined })}
-        </p>
+        {/* Dress and reply date sit in the lower corners, as on engraved cards. */}
+        <div
+          className={`mt-10 border-t border-rule pt-5 text-sm text-moss ${
+            compact ? "space-y-1" : "flex flex-col gap-1 sm:flex-row sm:justify-between sm:text-left"
+          }`}
+        >
+          <p>Dress: {event.dress}</p>
+          <p className={compact ? "" : "sm:text-right"}>
+            R.s.v.p. by {formatDate(event.replyBy, { year: undefined })}
+          </p>
+        </div>
       </div>
 
       <div
         className="mt-5 flex min-h-11 flex-wrap items-center justify-center gap-x-5 gap-y-3 text-center"
         aria-live="polite"
       >
-        {asking ? (
+        {host ? (
+          <p className="italic text-moss">You are hosting this event, so no reply is needed.</p>
+        ) : asking ? (
           <>
             <Button disabled={pending} onClick={() => answer("accepted")}>
               Accept with pleasure
@@ -121,5 +135,16 @@ export function Invitation({ event, reply, closed, compact = false }: Props) {
         </p>
       )}
     </article>
+  );
+}
+
+/** A brass rule broken by a small lozenge, between the title and the details. */
+function Flourish() {
+  return (
+    <div aria-hidden="true" className="mx-auto my-7 flex w-40 items-center gap-3 text-brass">
+      <span className="h-px flex-1 bg-current opacity-70" />
+      <span className="h-1.5 w-1.5 rotate-45 bg-current" />
+      <span className="h-px flex-1 bg-current opacity-70" />
+    </div>
   );
 }

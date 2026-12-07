@@ -14,31 +14,34 @@ const accessLabel: Record<Member["access"], string> = {
   suspended: "Access suspended",
 };
 
-export function AdminMembers({ members, myId }: { members: Member[]; myId: string }) {
+export function AdminMembers({ members, me }: { members: Member[]; me: Member }) {
   const { pending, status, run } = useAction();
   const [inviting, setInviting] = useState(false);
   const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
 
   /** Everyday actions first; actions that lock someone out or delete them last. */
   function menuFor(m: Member): MenuItem[][] {
-    const isMe = m.id === myId;
+    const isMe = m.id === me.id;
+    const iAmOwner = me.role === "owner";
+    // Admins manage members; only the owner manages admins. Nobody manages the owner here.
+    const canManage = !isMe && m.role !== "owner" && (m.role === "member" || iAmOwner);
     const everyday: MenuItem[] = [];
     const risky: MenuItem[] = [];
 
     if (m.access === "active") {
       everyday.push({ label: "Send password reset link", onSelect: () => run(() => sendResetLink(m.email)) });
     }
-    if (!isMe && m.access === "active") {
+    if (canManage && iAmOwner && m.access === "active") {
       everyday.push(
         m.role === "admin"
           ? { label: "Remove admin role", onSelect: () => run(() => setRole(m.id, "member")) }
           : { label: "Make admin", onSelect: () => run(() => setRole(m.id, "admin")) },
       );
     }
-    if (!isMe && m.access === "suspended") {
+    if (canManage && m.access === "suspended") {
       everyday.push({ label: "Restore access", onSelect: () => run(() => setAccess(m.id, "active")) });
     }
-    if (!isMe && m.access !== "suspended") {
+    if (canManage && m.access !== "suspended") {
       risky.push({
         label: "Suspend access",
         danger: true,
@@ -52,7 +55,7 @@ export function AdminMembers({ members, myId }: { members: Member[]; myId: strin
           }),
       });
     }
-    if (!isMe && m.role === "member") {
+    if (canManage && m.role === "member") {
       risky.push({
         label: "Remove from the club",
         danger: true,
@@ -132,10 +135,12 @@ export function AdminMembers({ members, myId }: { members: Member[]; myId: strin
               <tr key={m.id} className="border-b border-rule align-top">
                 <td className="break-words py-4 pl-2 pr-2 sm:pl-6 sm:pr-4">
                   {m.name}
-                  {m.role === "admin" && (
-                    <span className="ml-2 inline-block text-sm italic text-brass">admin</span>
+                  {m.role !== "member" && (
+                    <span className="ml-2 inline-block text-sm italic text-brass">{m.role}</span>
                   )}
                   <div className="break-all text-sm text-moss">{m.email}</div>
+                  {/* The City column is hidden on small screens, so show it here instead. */}
+                  {m.city && <div className="mt-0.5 text-sm text-ink sm:hidden">{m.city}</div>}
                 </td>
                 <td className="hidden py-4 pr-4 sm:table-cell">{m.city ?? ""}</td>
                 <td className={`py-4 pr-2 sm:pr-4 ${m.access === "suspended" ? "text-oxblood" : ""}`}>

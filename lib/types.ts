@@ -3,13 +3,16 @@ export const CITIES: City[] = ["Tokyo", "Seoul", "Taipei"];
 
 export type Reply = "accepted" | "declined" | "awaiting";
 export type Access = "active" | "invited" | "suspended";
+/** The owner is an admin who alone can make or remove admins. */
+export type Role = "member" | "admin" | "owner";
+export const isAdmin = (role: Role) => role === "admin" || role === "owner";
 
 export type Member = {
   id: string;
   name: string;
   email: string;
   city: City | null;
-  role: "member" | "admin";
+  role: Role;
   access: Access;
 };
 

@@ -43,7 +43,10 @@ export function Invitation({ event, reply, closed, compact = false, host = false
         }`}
       >
         {/* The club's mark heads the card, as on printed invitation stock. */}
-        {!compact && <Monogram size={64} className="mx-auto mb-8 text-brass" />}
+        <Monogram
+          size={compact ? 48 : 64}
+          className={`mx-auto text-brass ${compact ? "mb-6" : "mb-8"}`}
+        />
         <p className="italic text-moss">
           {event.kind === "occasion"
             ? "The committee requests the pleasure of your company for a"

@@ -1,0 +1,47 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import type { ActionResult } from "@/lib/types";
+
+export async function signIn(email: string, password: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    if (error.code === "user_banned") {
+      return { ok: false, error: "Your access has been suspended. Please contact the secretary." };
+    }
+    return { ok: false, error: "That email and password don't match a member account. Check both and try again." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("access")
+    .eq("id", data.user.id)
+    .single();
+
+  if (profile?.access === "suspended") {
+    await supabase.auth.signOut();
+    return { ok: false, error: "Your access has been suspended. Please contact the secretary." };
+  }
+
+  redirect(profile?.access === "invited" ? "/set-password" : "/members");
+}
+
+export async function requestReset(email: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  // The email template builds the link; see supabase/email-templates/recovery.html.
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  // Report success either way, so the form never reveals who is a member.
+  if (error?.status === 429) {
+    return { ok: false, error: "Too many reset emails have been sent. Try again in an hour." };
+  }
+  return { ok: true };
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/");
+}

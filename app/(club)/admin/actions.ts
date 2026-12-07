@@ -1,0 +1,156 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { requireAdmin } from "@/lib/dal";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { CITIES, type ActionResult, type City, type Reply } from "@/lib/types";
+
+const text = (f: FormData, key: string) => String(f.get(key) ?? "").trim();
+const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+// ---------------------------------------------------------------- members
+
+export async function inviteMember(form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const name = text(form, "name");
+  const email = text(form, "email").toLowerCase();
+  const city = text(form, "city") as City;
+  if (!name || !email.includes("@") || !CITIES.includes(city)) {
+    return { ok: false, error: "Enter a full name, an email address and a city." };
+  }
+
+  // The email template builds the link; see supabase/email-templates/invite.html.
+  const { error } = await createAdminClient().auth.admin.inviteUserByEmail(email, {
+    data: { full_name: name, city },
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "email_exists"
+        ? `${email} already has an account.`
+        : "The invitation couldn't be sent. Check the address and try again.",
+    };
+  }
+  refresh();
+  return { ok: true, message: `Invitation sent to ${name}.` };
+}
+
+export async function setAccess(memberId: string, access: "active" | "suspended"): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (memberId === me.id) return { ok: false, error: "You can't suspend your own access." };
+
+  const admin = createAdminClient();
+  // Banning stops sign-in and ends existing sessions at their next refresh.
+  const { error: banError } = await admin.auth.admin.updateUserById(memberId, {
+    ban_duration: access === "suspended" ? "876000h" : "none",
+  });
+  if (banError) return { ok: false, error: "Access couldn't be changed. Try again." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ access })
+    .eq("id", memberId)
+    .select("full_name")
+    .single();
+  if (error) return { ok: false, error: "Access couldn't be changed. Try again." };
+
+  refresh();
+  return {
+    ok: true,
+    message: access === "suspended" ? `Access suspended for ${data.full_name}.` : `Access restored for ${data.full_name}.`,
+  };
+}
+
+export async function setRole(memberId: string, role: "member" | "admin"): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (memberId === me.id && role === "member") {
+    return { ok: false, error: "Ask another admin to remove your admin role." };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ role })
+    .eq("id", memberId)
+    .select("full_name")
+    .single();
+  if (error) return { ok: false, error: "The role couldn't be changed. Try again." };
+  refresh();
+  return {
+    ok: true,
+    message: role === "admin" ? `${data.full_name} is now an admin.` : `${data.full_name} is no longer an admin.`,
+  };
+}
+
+export async function sendResetLink(email: string): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error) return { ok: false, error: "The reset link couldn't be sent. Try again in a few minutes." };
+  return { ok: true, message: `Password reset link sent to ${email}.` };
+}
+
+// ---------------------------------------------------------------- events
+
+export async function createEvent(form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const row = {
+    kind: text(form, "kind") === "occasion" ? "occasion" : "gathering",
+    title: text(form, "title"),
+    event_date: text(form, "date"),
+    time_label: text(form, "time"),
+    place: text(form, "place"),
+    city: text(form, "city"),
+    dress: text(form, "dress"),
+    reply_by: text(form, "replyBy"),
+    note: text(form, "note") || null,
+  };
+  if (!row.title || !row.place || !row.city || !row.dress || !row.time_label) {
+    return { ok: false, error: "Fill in every field except the note." };
+  }
+  if (!isDate(row.event_date) || !isDate(row.reply_by) || row.reply_by > row.event_date) {
+    return { ok: false, error: "The reply date must be on or before the event date." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("events").insert(row);
+  if (error) return { ok: false, error: "The event couldn't be added. Try again." };
+  refresh();
+  return { ok: true, message: `${row.title} added. Members can reply from the Events page.` };
+}
+
+export async function setMemberReply(eventId: string, memberId: string, reply: Reply): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } =
+    reply === "awaiting"
+      ? await supabase.from("rsvps").delete().eq("event_id", eventId).eq("member_id", memberId)
+      : await supabase.from("rsvps").upsert({ event_id: eventId, member_id: memberId, reply });
+  if (error) return { ok: false, error: "The reply couldn't be saved. Try again." };
+  refresh();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- notices
+
+export async function postNotice(form: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const title = text(form, "title");
+  const body = text(form, "body");
+  if (!title || !body) return { ok: false, error: "A notice needs a title and some text." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("notices").insert({ title, body, created_by: me.id });
+  if (error) return { ok: false, error: "The notice couldn't be posted. Try again." };
+  refresh();
+  return { ok: true, message: "Notice posted. Members see it on their Notices page." };
+}
+
+export async function removeNotice(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("notices").delete().eq("id", id);
+  if (error) return { ok: false, error: "The notice couldn't be removed. Try again." };
+  refresh();
+  return { ok: true, message: "Notice removed." };
+}

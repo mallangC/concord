@@ -1,0 +1,46 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { getAllMembers, getAllReplies, getEvents, getNotices, requireAdmin } from "@/lib/dal";
+import { todayInTokyo } from "@/lib/format";
+import { AdminEvents } from "./AdminEvents";
+import { AdminMembers } from "./AdminMembers";
+import { AdminNotices } from "./AdminNotices";
+
+export const metadata: Metadata = { title: "Admin" };
+
+export default function AdminPage() {
+  return (
+    <>
+      <h1 className="font-display text-4xl md:text-5xl">Admin</h1>
+      <p className="mt-4 max-w-[56ch] text-moss">
+        Manage who can sign in, plan events, keep track of replies and post
+        notices to members.
+      </p>
+      <Suspense fallback={<p className="mt-14 text-moss">Loading members and events</p>}>
+        <AdminSections />
+      </Suspense>
+    </>
+  );
+}
+
+async function AdminSections() {
+  const me = await requireAdmin();
+  const [members, events, replies, notices] = await Promise.all([
+    getAllMembers(),
+    getEvents(),
+    getAllReplies(),
+    getNotices(50),
+  ]);
+  return (
+    <div className="mt-14 space-y-24">
+      <AdminMembers members={members} myId={me.id} />
+      <AdminEvents
+        events={[...events].reverse()}
+        members={members.filter((m) => m.access !== "invited")}
+        replies={replies}
+        today={todayInTokyo()}
+      />
+      <AdminNotices notices={notices} />
+    </div>
+  );
+}

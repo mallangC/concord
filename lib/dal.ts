@@ -1,0 +1,136 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { createClient } from "./supabase/server";
+import type { ClubEvent, Member, Notice, Reply } from "./types";
+
+type ProfileRow = {
+  id: string;
+  email: string;
+  full_name: string;
+  city: Member["city"];
+  role: Member["role"];
+  access: Member["access"];
+};
+
+type EventRow = {
+  id: string;
+  kind: ClubEvent["kind"];
+  title: string;
+  event_date: string;
+  time_label: string;
+  place: string;
+  city: string;
+  dress: string;
+  reply_by: string;
+  note: string | null;
+};
+
+const toMember = (p: ProfileRow): Member => ({
+  id: p.id,
+  name: p.full_name || p.email,
+  email: p.email,
+  city: p.city,
+  role: p.role,
+  access: p.access,
+});
+
+const toEvent = (e: EventRow): ClubEvent => ({
+  id: e.id,
+  kind: e.kind,
+  title: e.title,
+  date: e.event_date,
+  time: e.time_label,
+  place: e.place,
+  city: e.city,
+  dress: e.dress,
+  replyBy: e.reply_by,
+  note: e.note,
+});
+
+/** The signed-in member, or a redirect. Read once per request. */
+export const getMember = cache(async (): Promise<Member> => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const uid = data?.claims?.sub;
+  if (!uid) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, email, full_name, city, role, access")
+    .eq("id", uid)
+    .single<ProfileRow>();
+
+  if (!profile) redirect("/login?error=no-access");
+  if (profile.access === "invited") redirect("/set-password");
+  if (profile.access === "suspended") redirect("/login?error=suspended");
+  return toMember(profile);
+});
+
+export async function requireAdmin() {
+  const member = await getMember();
+  if (member.role !== "admin") redirect("/members");
+  return member;
+}
+
+export async function getEvents(): Promise<ClubEvent[]> {
+  await getMember();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("events")
+    .select("*")
+    .order("event_date", { ascending: true })
+    .returns<EventRow[]>();
+  if (error) throw error;
+  return data.map(toEvent);
+}
+
+export async function getNotices(limit = 10): Promise<Notice[]> {
+  await getMember();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("notices")
+    .select("id, title, body, published_on")
+    .order("published_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data.map((n) => ({ id: n.id, title: n.title, body: n.body, date: n.published_on }));
+}
+
+/** The signed-in member's replies, keyed by event id. */
+export async function getMyReplies(): Promise<Record<string, Reply>> {
+  const member = await getMember();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("rsvps")
+    .select("event_id, reply")
+    .eq("member_id", member.id);
+  if (error) throw error;
+  return Object.fromEntries(data.map((r) => [r.event_id, r.reply as Reply]));
+}
+
+export async function getAllMembers(): Promise<Member[]> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, email, full_name, city, role, access")
+    .order("created_at", { ascending: true })
+    .returns<ProfileRow[]>();
+  if (error) throw error;
+  return data.map(toMember);
+}
+
+/** Every reply, keyed by event id then member id. */
+export async function getAllReplies(): Promise<Record<string, Record<string, Reply>>> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("rsvps").select("event_id, member_id, reply");
+  if (error) throw error;
+  const out: Record<string, Record<string, Reply>> = {};
+  for (const r of data) {
+    (out[r.event_id] ??= {})[r.member_id] = r.reply as Reply;
+  }
+  return out;
+}

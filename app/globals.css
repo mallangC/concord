@@ -63,15 +63,14 @@ html {
   pointer-events: none;
 }
 
-/* Home page: the two rings draw in once, then the wordmark settles. */
+/* Home page: the two Cs come together and link, then the wordmark settles. */
 @media (prefers-reduced-motion: no-preference) {
-  .ring {
-    stroke-dasharray: 202;
-    stroke-dashoffset: 202;
-    animation: draw 1.6s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  .monogram-reveal path {
+    opacity: 0;
+    animation: join-left 1.6s cubic-bezier(0.6, 0, 0.2, 1) 0.2s forwards;
   }
-  .ring + .ring {
-    animation-delay: 0.35s;
+  .monogram-reveal path + path {
+    animation-name: join-right;
   }
   .settle {
     opacity: 0;
@@ -79,9 +78,25 @@ html {
   }
 }
 
-@keyframes draw {
+@keyframes join-left {
+  from {
+    opacity: 0;
+    transform: translateX(-7px);
+  }
   to {
-    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes join-right {
+  from {
+    opacity: 0;
+    transform: translateX(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

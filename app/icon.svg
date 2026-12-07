@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="t"><circle cx="32" cy="5.98" r="4"/></clipPath>
+    <clipPath id="b"><circle cx="32" cy="34.02" r="4"/></clipPath>
+    <mask id="l" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="40">
+      <rect width="64" height="40" fill="#fff"/>
+      <polygon points="24,20 48.87,3.22 48.87,36.78" fill="#000"/>
+      <circle cx="40" cy="20" r="16.1" fill="none" stroke="#000" stroke-width="4.2" clip-path="url(#t)"/>
+    </mask>
+    <mask id="r" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="40">
+      <rect width="64" height="40" fill="#fff"/>
+      <polygon points="40,20 64.87,3.22 64.87,36.78" fill="#000"/>
+      <circle cx="24" cy="20" r="16.1" fill="none" stroke="#000" stroke-width="4.2" clip-path="url(#b)"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="#1e3b30"/>
+  <g transform="translate(32 32) scale(1.06) translate(-32 -20)" fill="#c9b07a">
+    <path fill-rule="evenodd" mask="url(#l)" d="M7,20 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0 Z M9.5,20 a15.2,15.2 0 1,0 30.4,0 a15.2,15.2 0 1,0 -30.4,0 Z"/>
+    <path fill-rule="evenodd" mask="url(#r)" d="M23,20 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0 Z M25.5,20 a15.2,15.2 0 1,0 30.4,0 a15.2,15.2 0 1,0 -30.4,0 Z"/>
+  </g>
+</svg>

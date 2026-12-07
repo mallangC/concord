@@ -4,27 +4,35 @@ import { Monogram } from "@/components/Monogram";
 export default function Home() {
   return (
     <>
-      <header className="on-green bg-green text-paper min-h-[92svh] flex flex-col">
+      <header className="on-green bg-green text-paper min-h-svh flex flex-col">
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <Monogram size={112} animated className="text-brass-light" />
           <h1 className="settle mt-10 font-display text-[clamp(3rem,10vw,7.5rem)] leading-[0.95] tracking-[0.06em]">
             Concord Club
           </h1>
-          <p className="settle mt-8 max-w-[32ch] text-lg text-paper/80 italic">
+          <p className="settle mt-8 max-w-[32ch] text-balance text-lg text-paper/80 italic">
             A private society for business leaders of Tokyo, Seoul and Taipei.
           </p>
         </div>
-        <div className="settle flex justify-center pb-12">
+        <div className="flex flex-col items-center">
           <Link
             href="/login"
-            className="border-b border-brass-light/60 pb-1 text-paper hover:border-paper transition-colors"
+            className="settle border-b border-brass-light/60 pb-1 text-paper hover:border-paper transition-colors"
           >
             Member sign in
           </Link>
+          {/* A brass hairline running off the bottom edge: there is more below. */}
+          <a
+            href="#about"
+            aria-label="Read about the club"
+            className="group mt-10 flex h-20 w-10 justify-center"
+          >
+            <span className="scroll-cue block h-full w-px bg-brass-light/70 transition-colors group-hover:bg-paper" />
+          </a>
         </div>
       </header>
 
-      <main className="px-6 py-24 md:py-32">
+      <main id="about" className="scroll-mt-0 px-6 py-24 md:py-32">
         <div className="mx-auto max-w-[34rem] space-y-16">
           <section>
             <h2 className="font-display text-3xl">The club</h2>

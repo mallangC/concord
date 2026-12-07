@@ -100,12 +100,27 @@ html {
   }
 }
 
+/* Opacity only: animating letter-spacing reflowed the text and made lines jump. */
 @keyframes settle {
   from {
     opacity: 0;
-    letter-spacing: 0.24em;
   }
   to {
     opacity: 1;
+  }
+}
+
+/* The hairline under the hero draws down once, after the wordmark settles. */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-cue {
+    transform-origin: top;
+    transform: scaleY(0);
+    animation: draw-down 1.4s cubic-bezier(0.6, 0, 0.2, 1) 2.4s forwards;
+  }
+}
+
+@keyframes draw-down {
+  to {
+    transform: scaleY(1);
   }
 }

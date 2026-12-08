@@ -27,6 +27,8 @@ export type ClubEvent = {
   dress: string;
   replyBy: string; // ISO date
   note: string | null;
+  /** Optional link to the place on a map. */
+  mapUrl: string | null;
 };
 
 export type Notice = {

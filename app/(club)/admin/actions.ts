@@ -2,10 +2,18 @@
 
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/dal";
+import { formatTime } from "@/lib/format";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { CITIES, type ActionResult, type City, type Reply, type Role } from "@/lib/types";
 
 const text = (f: FormData, key: string) => String(f.get(key) ?? "").trim();
+const isWebAddress = (s: string) => {
+  try {
+    return ["http:", "https:"].includes(new URL(s).protocol);
+  } catch {
+    return false;
+  }
+};
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 // ---------------------------------------------------------------- members
@@ -143,22 +151,32 @@ export async function createEvent(form: FormData): Promise<ActionResult> {
     kind: text(form, "kind") === "occasion" ? "occasion" : "gathering",
     title: text(form, "title"),
     event_date: text(form, "date"),
-    time_label: text(form, "time"),
+    time_label: formatTime(text(form, "time")) ?? "",
     place: text(form, "place"),
     city: text(form, "city"),
     dress: text(form, "dress"),
     reply_by: text(form, "replyBy"),
     note: text(form, "note") || null,
   };
-  if (!row.title || !row.place || !row.city || !row.dress || !row.time_label) {
+  const mapUrl = text(form, "mapUrl");
+  if (mapUrl && !isWebAddress(mapUrl)) {
+    return { ok: false, error: "The map link must be a web address starting with https://." };
+  }
+  if (!row.time_label) return { ok: false, error: "Choose a start time for the event." };
+  if (!row.title || !row.place || !row.city || !row.dress) {
     return { ok: false, error: "Fill in every field except the note." };
   }
-  if (!isDate(row.event_date) || !isDate(row.reply_by) || row.reply_by > row.event_date) {
+  if (!isDate(row.event_date)) return { ok: false, error: "Choose a date for the event." };
+  if (!isDate(row.reply_by)) return { ok: false, error: "Choose the date replies close." };
+  if (row.reply_by > row.event_date) {
     return { ok: false, error: "The reply date must be on or before the event date." };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("events").insert(row);
+  // Sent only when given, so events can still be added before the map column exists.
+  const { error } = await supabase
+    .from("events")
+    .insert(mapUrl ? [{ ...row, map_url: mapUrl }] : [{ ...row }]);
   if (error) return { ok: false, error: "The event couldn't be added. Try again." };
   refresh();
   return { ok: true, message: `${row.title} added. Members can reply from the Events page.` };

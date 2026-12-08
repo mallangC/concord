@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Invitation } from "@/components/Invitation";
 import { getEvents, getMember, getMyReplies, getNotices } from "@/lib/dal";
+import { RichText } from "@/components/RichText";
 import { formatDate, todayInTokyo } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Notices" };
@@ -72,7 +73,9 @@ async function Dashboard() {
                     {formatDate(n.date)}
                   </time>
                   <h3 className="mt-1 font-display text-2xl">{n.title}</h3>
-                  <p className="mt-3 max-w-[60ch] whitespace-pre-line">{n.body}</p>
+                  <p className="mt-3 max-w-[60ch] whitespace-pre-wrap break-words">
+                    <RichText text={n.body} />
+                  </p>
                 </li>
               ))}
             </ol>

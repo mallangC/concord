@@ -6,6 +6,7 @@ import { Button, Field } from "@/components/Field";
 import { formatDate } from "@/lib/format";
 import type { Notice } from "@/lib/types";
 import { postNotice, removeNotice } from "./actions";
+import { RichText } from "@/components/RichText";
 import { Status, useAction } from "./useAction";
 
 export function AdminNotices({ notices }: { notices: Notice[] }) {
@@ -36,9 +37,14 @@ export function AdminNotices({ notices }: { notices: Notice[] }) {
               id="no-body"
               name="body"
               required
-              rows={4}
-              className="mt-1 w-full resize-y border-0 border-b border-rule bg-transparent py-2 outline-none focus:border-brass"
+              rows={8}
+              aria-describedby="no-body-hint"
+              className="mt-1 w-full resize-y border-0 border-b border-rule bg-transparent py-2 leading-relaxed outline-none focus:border-brass"
             />
+            <p id="no-body-hint" className="mt-2 text-sm text-moss">
+              Line breaks and blank lines appear exactly as written. A web address becomes a
+              link; to link words instead, write [the words](https://…).
+            </p>
           </div>
           <div className="flex flex-wrap gap-4">
             <Button type="submit" disabled={pending}>Post notice</Button>
@@ -57,10 +63,13 @@ export function AdminNotices({ notices }: { notices: Notice[] }) {
         <ul className="mt-2 divide-y divide-rule border-y border-ink/40">
           {notices.map((n) => (
             <li key={n.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4">
-              <span>
+              <div className="min-w-0 flex-1">
                 {n.title}
                 <span className="ml-3 text-sm text-moss">{formatDate(n.date)}</span>
-              </span>
+                <p className="mt-1 line-clamp-3 max-w-[60ch] whitespace-pre-wrap break-words text-sm text-moss">
+                  <RichText text={n.body} />
+                </p>
+              </div>
               <button
                 disabled={pending}
                 className="text-sm text-oxblood hover:text-ink disabled:opacity-50"

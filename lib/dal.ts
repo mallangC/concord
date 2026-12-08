@@ -24,6 +24,7 @@ type EventRow = {
   dress: string;
   reply_by: string;
   note: string | null;
+  map_url: string | null;
 };
 
 const toMember = (p: ProfileRow): Member => ({
@@ -46,6 +47,7 @@ const toEvent = (e: EventRow): ClubEvent => ({
   dress: e.dress,
   replyBy: e.reply_by,
   note: e.note,
+  mapUrl: e.map_url ?? null,
 });
 
 /** The signed-in member, or a redirect. Read once per request. */

@@ -64,12 +64,23 @@ export function Invitation({ event, reply, closed, compact = false, host = false
           {formatDate(event.date, { weekday: "long" })}
           <br />
           {event.time}
+          <span className="text-moss">, {event.city} time</span>
         </p>
         <p className="mt-4">
           {event.place}
           <br />
           {event.city}
         </p>
+        {mapHref(event) && (
+          <a
+            href={mapHref(event)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block border-b border-brass pb-0.5 text-sm text-moss transition-colors hover:text-ink"
+          >
+            View map<span className="sr-only"> of {event.place} (opens in a new tab)</span>
+          </a>
+        )}
         {!compact && event.note && (
           <p className="mx-auto mt-6 max-w-[36ch] italic text-moss">
             {event.note}
@@ -139,6 +150,13 @@ export function Invitation({ event, reply, closed, compact = false, host = false
       )}
     </article>
   );
+}
+
+/** The admin's own map link, or a Google Maps search for the place and city. */
+function mapHref(event: ClubEvent) {
+  if (event.mapUrl) return event.mapUrl;
+  const query = [event.place, event.city].filter(Boolean).join(", ");
+  return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : undefined;
 }
 
 /** A brass rule broken by a small lozenge, between the title and the details. */

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Field } from "@/components/Field";
+import { DatePicker, TimePicker } from "@/components/Pickers";
 import { formatDate } from "@/lib/format";
 import { CITIES, type ClubEvent, type Member, type Reply } from "@/lib/types";
 import { createEvent, setMemberReply } from "./actions";
@@ -25,6 +26,22 @@ const selectClass = "mt-1 w-full border-0 border-b border-rule bg-transparent py
 export function AdminEvents({ events, members, replies, today }: Props) {
   const { pending, status, run } = useAction();
   const [adding, setAdding] = useState(false);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("19:00");
+  const [replyBy, setReplyBy] = useState("");
+
+  function startAdding() {
+    setDate("");
+    setTime("19:00");
+    setReplyBy("");
+    setAdding(true);
+  }
+
+  function changeDate(next: string) {
+    setDate(next);
+    // Replies must close on or before the event.
+    if (replyBy && replyBy > next) setReplyBy("");
+  }
 
   return (
     <section aria-labelledby="events-heading">
@@ -32,7 +49,7 @@ export function AdminEvents({ events, members, replies, today }: Props) {
         <h2 id="events-heading" className="font-display text-3xl">
           Events and replies
         </h2>
-        {!adding && <Button onClick={() => setAdding(true)}>Add an event</Button>}
+        {!adding && <Button onClick={startAdding}>Add an event</Button>}
       </div>
 
       {adding && (
@@ -48,9 +65,32 @@ export function AdminEvents({ events, members, replies, today }: Props) {
               <option value="occasion">Quarterly occasion</option>
             </select>
           </div>
-          <Field id="ev-date" name="date" label="Date" type="date" required min={today} />
-          <Field id="ev-time" name="time" label="Time" required defaultValue="7 pm" />
+          <DatePicker
+            id="ev-date"
+            name="date"
+            label="Date"
+            value={date}
+            onChange={changeDate}
+            today={today}
+            min={today}
+          />
+          <TimePicker id="ev-time" name="time" label="Time" value={time} onChange={setTime} />
           <Field id="ev-place" name="place" label="Place" required />
+          <div>
+            <Field
+              id="ev-map"
+              name="mapUrl"
+              label="Map link (optional)"
+              type="url"
+              inputMode="url"
+              placeholder="https://maps.app.goo.gl/…"
+              aria-describedby="ev-map-hint"
+            />
+            <p id="ev-map-hint" className="mt-2 text-sm text-moss">
+              Members get a Google Maps search for the place and city. Paste a link only if that
+              search finds the wrong spot.
+            </p>
+          </div>
           <Field id="ev-city" name="city" label="City" required defaultValue="Tokyo" list="ev-cities" />
           <datalist id="ev-cities">
             {[...CITIES, "Kyoto"].map((c) => (
@@ -58,7 +98,16 @@ export function AdminEvents({ events, members, replies, today }: Props) {
             ))}
           </datalist>
           <Field id="ev-dress" name="dress" label="Dress" required defaultValue="Lounge suit" />
-          <Field id="ev-reply" name="replyBy" label="Reply by" type="date" required min={today} />
+          <DatePicker
+            id="ev-reply"
+            name="replyBy"
+            label="Reply by"
+            value={replyBy}
+            onChange={setReplyBy}
+            today={today}
+            min={today}
+            max={date || undefined}
+          />
           <Field
             id="ev-note"
             name="note"

@@ -11,3 +11,15 @@ export function formatDate(iso: string, opts: Intl.DateTimeFormatOptions = {}) {
     ...opts,
   });
 }
+
+/** "19:00" -> "7 pm", "19:30" -> "7:30 pm", "12:00" -> "12 noon". Null if not a 24-hour time. */
+export function formatTime(hhmm: string): string | null {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = m[2];
+  if (h === 12 && min === "00") return "12 noon";
+  if (h === 0 && min === "00") return "12 midnight";
+  const hour12 = h % 12 || 12;
+  return `${hour12}${min === "00" ? "" : `:${min}`} ${h < 12 ? "am" : "pm"}`;
+}

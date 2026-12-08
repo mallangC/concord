@@ -145,8 +145,9 @@ export async function sendResetLink(email: string): Promise<ActionResult> {
 
 // ---------------------------------------------------------------- events
 
-export async function createEvent(form: FormData): Promise<ActionResult> {
-  await requireAdmin();
+/** Reads and checks the event form; the row to save, or what is wrong with it. */
+function readEvent(form: FormData) {
+  const mapUrl = text(form, "mapUrl");
   const row = {
     kind: text(form, "kind") === "occasion" ? "occasion" : "gathering",
     title: text(form, "title"),
@@ -157,29 +158,50 @@ export async function createEvent(form: FormData): Promise<ActionResult> {
     dress: text(form, "dress"),
     reply_by: text(form, "replyBy"),
     note: text(form, "note") || null,
+    map_url: mapUrl || null,
   };
-  const mapUrl = text(form, "mapUrl");
-  if (mapUrl && !isWebAddress(mapUrl)) {
-    return { ok: false, error: "The map link must be a web address starting with https://." };
-  }
-  if (!row.time_label) return { ok: false, error: "Choose a start time for the event." };
-  if (!row.title || !row.place || !row.city || !row.dress) {
-    return { ok: false, error: "Fill in every field except the note." };
-  }
-  if (!isDate(row.event_date)) return { ok: false, error: "Choose a date for the event." };
-  if (!isDate(row.reply_by)) return { ok: false, error: "Choose the date replies close." };
-  if (row.reply_by > row.event_date) {
-    return { ok: false, error: "The reply date must be on or before the event date." };
-  }
+  let error = "";
+  if (mapUrl && !isWebAddress(mapUrl)) error = "The map link must be a web address starting with https://.";
+  else if (!row.time_label) error = "Choose a start time for the event.";
+  else if (!row.title || !row.place || !row.city || !row.dress) error = "Fill in every field except the note.";
+  else if (!isDate(row.event_date)) error = "Choose a date for the event.";
+  else if (!isDate(row.reply_by)) error = "Choose the date replies close.";
+  else if (row.reply_by > row.event_date) error = "The reply date must be on or before the event date.";
+  return { row, error };
+}
+
+export async function createEvent(form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const { row, error: invalid } = readEvent(form);
+  if (invalid) return { ok: false, error: invalid };
 
   const supabase = await createClient();
-  // Sent only when given, so events can still be added before the map column exists.
-  const { error } = await supabase
-    .from("events")
-    .insert(mapUrl ? [{ ...row, map_url: mapUrl }] : [{ ...row }]);
+  const { error } = await supabase.from("events").insert(row);
   if (error) return { ok: false, error: "The event couldn't be added. Try again." };
   refresh();
   return { ok: true, message: `${row.title} added. Members can reply from the Events page.` };
+}
+
+export async function updateEvent(id: string, form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const { row, error: invalid } = readEvent(form);
+  if (invalid) return { ok: false, error: invalid };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("events").update(row).eq("id", id);
+  if (error) return { ok: false, error: "The event couldn't be saved. Try again." };
+  refresh();
+  return { ok: true, message: `${row.title} updated. Members' replies are kept.` };
+}
+
+export async function removeEvent(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  // Replies go with the event (on delete cascade).
+  const { error } = await supabase.from("events").delete().eq("id", id);
+  if (error) return { ok: false, error: "The event couldn't be removed. Try again." };
+  refresh();
+  return { ok: true, message: "Event removed, with its replies." };
 }
 
 export async function setMemberReply(eventId: string, memberId: string, reply: Reply): Promise<ActionResult> {
@@ -210,6 +232,19 @@ export async function postNotice(form: FormData): Promise<ActionResult> {
   if (error) return { ok: false, error: "The notice couldn't be posted. Try again." };
   refresh();
   return { ok: true, message: "Notice posted. Members see it on their Notices page." };
+}
+
+export async function updateNotice(id: string, form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const title = text(form, "title");
+  const body = text(form, "body");
+  if (!title || !body) return { ok: false, error: "A notice needs a title and some text." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("notices").update({ title, body }).eq("id", id);
+  if (error) return { ok: false, error: "The notice couldn't be saved. Try again." };
+  refresh();
+  return { ok: true, message: "Notice updated." };
 }
 
 export async function removeNotice(id: string): Promise<ActionResult> {

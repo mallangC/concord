@@ -12,8 +12,24 @@
   --color-brass-light: #c9b07a;
   --color-oxblood: #7a2e2e;
 
-  --font-display: var(--font-caslon-display), "Times New Roman", serif;
-  --font-serif: var(--font-caslon-text), Georgia, serif;
+  --font-display: var(--font-cormorant), Garamond, "Times New Roman", serif;
+  --font-serif: var(--font-cormorant), Garamond, Georgia, serif;
+
+  /*
+   * Cormorant has a small lower case, so every size is set about a fifth larger than
+   * Tailwind's defaults; the display sizes a little less, since capitals carry them.
+   * Spacing stays on the 17/18px rem, so margins and measures are unchanged.
+   * Line heights are Tailwind's ratios: close for headings, open for small text.
+   */
+  --text-xs: 0.9rem;
+  --text-sm: 1.05rem;
+  --text-base: 1.2rem;
+  --text-lg: 1.35rem;
+  --text-xl: 1.45rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.2rem;
+  --text-4xl: 2.6rem;
+  --text-5xl: 3.4rem;
 }
 
 html {
@@ -21,9 +37,50 @@ html {
   color: var(--color-ink);
   font-family: var(--font-serif);
   font-size: 17px;
-  line-height: 1.6;
+  font-weight: 500;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Old-style figures in running text; tables and pickers ask for tabular lining ones. */
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+/* Base type, in the base layer so utilities such as leading-* still win. */
+@layer base {
+  /* Running text: a fifth larger than the rem (see --text-*) and openly leaded. */
+  body {
+    font-size: var(--text-base);
+    line-height: 1.65;
+  }
+
+  /* Headings sit close; never bold, emphasis comes from size, italic and capitals. */
+  h1,
+  h2,
+  h3 {
+    line-height: 1.15;
+    font-weight: 500;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/*
+ * The club's name in capitals, widely spaced, as on a brass plate.
+ * Lower case is never letterspaced. The trailing space is given back so it stays centred.
+ */
+@utility wordmark {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-right: -0.2em;
+}
+
+/* Links and labels in small capitals, lightly spaced, as on a printed card. */
+@utility small-caps {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.1em;
 }
 
 @media (min-width: 768px) {

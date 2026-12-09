@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getAllMembers, getAllReplies, getEvents, getNotices, requireAdmin } from "@/lib/dal";
+import { getAllMembers, getAllReplies, getEvents, getMemberNotes, getNotices, requireAdmin } from "@/lib/dal";
 import { todayInTokyo } from "@/lib/format";
 import { AdminEvents } from "./AdminEvents";
 import { AdminMembers } from "./AdminMembers";
@@ -25,15 +25,16 @@ export default function AdminPage() {
 
 async function AdminSections() {
   const me = await requireAdmin();
-  const [members, events, replies, notices] = await Promise.all([
+  const [members, notes, events, replies, notices] = await Promise.all([
     getAllMembers(),
+    getMemberNotes(),
     getEvents(),
     getAllReplies(),
     getNotices(50),
   ]);
   return (
     <div className="mt-14 space-y-24">
-      <AdminMembers members={members} me={me} />
+      <AdminMembers members={members} notes={notes} me={me} />
       <AdminEvents
         events={[...events].reverse()}
         members={members.filter((m) => m.access !== "invited" && m.role !== "owner")}

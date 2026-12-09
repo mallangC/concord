@@ -68,7 +68,7 @@ async function Dashboard() {
           {notices.length > 0 ? (
             <ol className="divide-y divide-rule border-y border-rule">
               {notices.map((n) => (
-                <li key={n.id} className="py-8">
+                <li key={n.id} id={`notice-${n.id}`} className="scroll-mt-8 py-8">
                   <time dateTime={n.date} className="text-sm text-moss">
                     {formatDate(n.date)}
                   </time>

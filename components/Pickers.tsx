@@ -242,7 +242,7 @@ export function DatePicker({ id, name, label, value, onChange, today, min, max, 
           </button>
         </div>
 
-        <div className="mt-2 grid grid-cols-7 border-b border-rule pb-1 text-center text-xs uppercase tracking-[0.08em] text-moss">
+        <div className="mt-2 grid grid-cols-7 border-b border-rule pb-1 text-center text-xs uppercase tracking-[0.14em] text-moss">
           {WEEKDAYS.map((w) => (
             <span key={w} aria-hidden="true">
               {w.slice(0, 2)}
@@ -267,7 +267,7 @@ export function DatePicker({ id, name, label, value, onChange, today, min, max, 
                 aria-current={isToday ? "date" : undefined}
                 onClick={() => pick(iso)}
                 onFocus={() => setCursor(iso)}
-                className={`relative mx-auto flex h-9 w-9 items-center justify-center rounded-[2px] text-[0.95rem] tabular-nums transition-colors ${
+                className={`relative mx-auto flex h-9 w-9 items-center justify-center rounded-[2px] text-[1.1rem] tabular-nums transition-colors ${
                   selected
                     ? "bg-green text-paper"
                     : disabled
@@ -331,7 +331,7 @@ export function TimePicker({ id, name, label, value, onChange, className }: Time
   }, [open]);
 
   const cell = (on: boolean) =>
-    `block w-full rounded-[2px] px-3 py-1.5 text-center text-[0.95rem] tabular-nums transition-colors ${
+    `block w-full rounded-[2px] px-3 py-1.5 text-center text-[1.1rem] tabular-nums transition-colors ${
       on ? "bg-green text-paper" : "text-ink hover:bg-green/10"
     }`;
 
@@ -351,7 +351,7 @@ export function TimePicker({ id, name, label, value, onChange, className }: Time
       <div className="flex min-w-0 flex-col">
         <p
           aria-hidden="true"
-          className="h-[1.6rem] border-b border-rule pb-1 text-center text-xs uppercase tracking-[0.08em] text-moss"
+          className="h-[1.6rem] border-b border-rule pb-1 text-center text-xs uppercase tracking-[0.14em] text-moss"
         >
           {showLabel ? labelText : ""}
         </p>

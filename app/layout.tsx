@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import { Libre_Caslon_Display, Libre_Caslon_Text } from "next/font/google";
+import { Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 
-const caslonDisplay = Libre_Caslon_Display({
-  variable: "--font-caslon-display",
+/* Cormorant is light: 500 is the text weight, 600 only for the rare strong word. */
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
   subsets: ["latin"],
-  weight: "400",
-});
-
-const caslonText = Libre_Caslon_Text({
-  variable: "--font-caslon-text",
-  subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
 });
 
@@ -29,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${caslonDisplay.variable} ${caslonText.variable} h-full`}
+      className={`${cormorant.variable} h-full`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

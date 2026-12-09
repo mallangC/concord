@@ -31,8 +31,20 @@ export function Button({
   }[variant];
   return (
     <button
-      className={`rounded-[2px] px-5 py-2.5 text-[0.95rem] transition-colors disabled:opacity-50 ${look} ${className}`}
+      className={`rounded-[2px] px-5 py-2.5 text-[1.1rem] transition-colors disabled:opacity-50 ${look} ${className}`}
       {...rest}
     />
+  );
+}
+
+/** "Email this to members": off unless ticked, offered only when something is first posted. */
+export function NotifyCheckbox({ id, label }: { id: string; label: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <input id={id} name="notify" type="checkbox" className="h-4 w-4 shrink-0 accent-green" />
+      <label htmlFor={id} className="text-ink">
+        {label}
+      </label>
+    </div>
   );
 }

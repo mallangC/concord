@@ -2,7 +2,9 @@
 
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/dal";
+import { eventEmail, noticeEmail, sendToMembers, type SendResult } from "@/lib/email";
 import { formatTime } from "@/lib/format";
+import { mapHref } from "@/lib/links";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { CITIES, type ActionResult, type City, type Reply, type Role } from "@/lib/types";
 
@@ -114,6 +116,31 @@ export async function setRole(memberId: string, role: "member" | "admin"): Promi
   };
 }
 
+/** Saves the private note on a member; an empty note removes it. Seen only by the owner and admins. */
+export async function saveMemberNote(memberId: string, body: string): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const note = body.trim();
+  if (note.length > 2000) return { ok: false, error: "Keep the note under 2,000 characters." };
+  const target = await getTarget(memberId);
+  if (!target) return notFound;
+
+  const supabase = await createClient();
+  const { error } = note
+    ? await supabase
+        .from("member_notes")
+        .upsert({ member_id: memberId, body: note, updated_at: new Date().toISOString(), updated_by: me.id })
+    : await supabase.from("member_notes").delete().eq("member_id", memberId);
+  if (error) {
+    console.error("saveMemberNote", error);
+    if (error.code === "PGRST205" || error.code === "42P01") {
+      return { ok: false, error: "Notes aren't set up in the database yet (the member_notes table is missing)." };
+    }
+    return { ok: false, error: "The note couldn't be saved. Try again." };
+  }
+  refresh();
+  return { ok: true, message: note ? `Note on ${target.name} saved.` : `Note on ${target.name} removed.` };
+}
+
 /**
  * Deletes a member's account. Their profile and replies go with it
  * (on delete cascade). Admins must be made members first.
@@ -176,10 +203,44 @@ export async function createEvent(form: FormData): Promise<ActionResult> {
   if (invalid) return { ok: false, error: invalid };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("events").insert(row);
-  if (error) return { ok: false, error: "The event couldn't be added. Try again." };
+  const { data, error } = await supabase.from("events").insert(row).select("id").single();
+  if (error || !data) return { ok: false, error: "The event couldn't be added. Try again." };
   refresh();
-  return { ok: true, message: `${row.title} added. Members can reply from the Events page.` };
+
+  const added = `${row.title} added. Members can reply from the Events page.`;
+  // Only when asked, and only here: editing an event never sends it again.
+  if (form.get("notify") !== "on") return { ok: true, message: added };
+
+  const event = {
+    id: data.id,
+    kind: row.kind as "gathering" | "occasion",
+    title: row.title,
+    date: row.event_date,
+    time: row.time_label,
+    place: row.place,
+    city: row.city,
+    dress: row.dress,
+    replyBy: row.reply_by,
+    note: row.note,
+    mapUrl: row.map_url,
+  };
+  const sent = await sendToMembers(await recipients(), eventEmail(event, mapHref(event)));
+  return { ok: true, message: `${added} ${sentNote(sent, "invitation")}` };
+}
+
+/** Active members (the owner and admins included): those who can sign in and read it. */
+async function recipients() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("email, full_name").eq("access", "active");
+  // The club's own mailboxes (admin@ and its aliases) never receive the member emails.
+  return (data ?? [])
+    .filter((p) => p.email && !p.email.toLowerCase().endsWith("@concordclub.jp"))
+    .map((p) => ({ email: p.email, name: p.full_name }));
+}
+
+function sentNote(sent: SendResult, what: string) {
+  if (!sent.ok) return `The ${what} email wasn't sent: ${sent.error}`;
+  return sent.sent === 1 ? `The ${what} was emailed to 1 member.` : `The ${what} was emailed to ${sent.sent} members.`;
 }
 
 export async function updateEvent(id: string, form: FormData): Promise<ActionResult> {
@@ -228,10 +289,20 @@ export async function postNotice(form: FormData): Promise<ActionResult> {
   if (!title || !body) return { ok: false, error: "A notice needs a title and some text." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("notices").insert({ title, body, created_by: me.id });
-  if (error) return { ok: false, error: "The notice couldn't be posted. Try again." };
+  const { data, error } = await supabase
+    .from("notices")
+    .insert({ title, body, created_by: me.id })
+    .select("id, published_on")
+    .single();
+  if (error || !data) return { ok: false, error: "The notice couldn't be posted. Try again." };
   refresh();
-  return { ok: true, message: "Notice posted. Members see it on their Notices page." };
+
+  const posted = "Notice posted. Members see it on their Notices page.";
+  // Only when asked, and only here: editing a notice never sends it again.
+  if (form.get("notify") !== "on") return { ok: true, message: posted };
+  const notice = { id: data.id, date: data.published_on, title, body };
+  const sent = await sendToMembers(await recipients(), noticeEmail(notice));
+  return { ok: true, message: `${posted} ${sentNote(sent, "notice")}` };
 }
 
 export async function updateNotice(id: string, form: FormData): Promise<ActionResult> {

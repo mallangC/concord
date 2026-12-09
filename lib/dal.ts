@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "./supabase/server";
-import { isAdmin, type ClubEvent, type Member, type Notice, type Reply } from "./types";
+import { isAdmin, type ClubEvent, type Member, type MemberNote, type Notice, type Reply } from "./types";
 
 type ProfileRow = {
   id: string;
@@ -122,6 +122,23 @@ export async function getAllMembers(): Promise<Member[]> {
     .returns<ProfileRow[]>();
   if (error) throw error;
   return data.map(toMember);
+}
+
+/** The owner's and admins' private notes, keyed by member id. */
+export async function getMemberNotes(): Promise<Record<string, MemberNote>> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("member_notes")
+    .select("member_id, body, updated_at, updated_by");
+  if (error) {
+    // Before the member_notes migration has run, the admin page still works, just without notes.
+    if (error.code === "42P01" || error.code === "PGRST205") return {};
+    throw error;
+  }
+  return Object.fromEntries(
+    data.map((n) => [n.member_id, { body: n.body, updatedAt: n.updated_at, updatedBy: n.updated_by }]),
+  );
 }
 
 /** Every reply, keyed by event id then member id. */

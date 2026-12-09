@@ -18,11 +18,11 @@ export function ClubNav({ isAdmin }: { isAdmin: boolean }) {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4 md:px-8">
         <Link href="/members" className="flex items-center gap-3">
           <Monogram size={34} className="text-brass-light" />
-          <span className="font-display text-xl tracking-[0.04em]">
+          <span className="wordmark font-display text-lg">
             Concord Club
           </span>
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-6 text-[0.95rem]">
+        <nav aria-label="Main" className="flex items-center gap-6 text-[1.1rem]">
           {links
             .filter((l) => !l.adminOnly || isAdmin)
             .map((l) => {

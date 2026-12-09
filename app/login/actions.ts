@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
-export async function signIn(email: string, password: string): Promise<ActionResult> {
+/** A path on this site only: "/events#id", never "//elsewhere" or a full address. */
+const safeNext = (next?: string) =>
+  next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : null;
+
+export async function signIn(email: string, password: string, next?: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
@@ -26,7 +30,7 @@ export async function signIn(email: string, password: string): Promise<ActionRes
     return { ok: false, error: "Your access has been suspended. Please contact the secretary." };
   }
 
-  redirect(profile?.access === "invited" ? "/set-password" : "/members");
+  redirect(profile?.access === "invited" ? "/set-password" : (safeNext(next) ?? "/members"));
 }
 
 export async function requestReset(email: string): Promise<ActionResult> {

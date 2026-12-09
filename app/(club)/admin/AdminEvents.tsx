@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
-import { Button, Field } from "@/components/Field";
+import { Button, Field, NotifyCheckbox } from "@/components/Field";
 import { DatePicker, TimePicker } from "@/components/Pickers";
 import { formatDate, parseTimeLabel } from "@/lib/format";
-import { CITIES, type ClubEvent, type Member, type Reply } from "@/lib/types";
+import { type ClubEvent, type Member, type Reply } from "@/lib/types";
 import { createEvent, removeEvent, setMemberReply, updateEvent } from "./actions";
 import { Status, useAction } from "./useAction";
 
@@ -52,6 +52,7 @@ export function AdminEvents({ events, members, replies, today }: Props) {
         <EventForm
           idPrefix="ev-new"
           today={today}
+          canNotify
           submitLabel="Add event"
           pending={pending}
           onSubmit={(form) => run(() => createEvent(form), () => setAdding(false))}
@@ -106,7 +107,7 @@ export function AdminEvents({ events, members, replies, today }: Props) {
                       </span>
                     </span>
                   </summary>
-                  <table className="mb-6 w-full text-left text-[0.95rem]">
+                  <table className="mb-6 w-full text-left text-[1.1rem]">
                     <caption className="sr-only">Replies to {ev.title}</caption>
                     <tbody>
                       {members.map((m) => {
@@ -187,6 +188,7 @@ function EventForm({
   idPrefix,
   event,
   today,
+  canNotify = false,
   submitLabel,
   pending,
   onSubmit,
@@ -195,6 +197,8 @@ function EventForm({
   idPrefix: string;
   event?: ClubEvent;
   today: string;
+  /** Only a new event may be emailed; edits never are. */
+  canNotify?: boolean;
   submitLabel: string;
   pending: boolean;
   onSubmit: (form: FormData) => void;
@@ -253,13 +257,7 @@ function EventForm({
         label="City"
         required
         defaultValue={event?.city ?? "Tokyo"}
-        list={id("cities")}
       />
-      <datalist id={id("cities")}>
-        {[...CITIES, "Kyoto"].map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
       <div className="sm:col-span-2">
         <Field
           id={id("map")}
@@ -301,6 +299,11 @@ function EventForm({
         placeholder="Partners are welcome."
         defaultValue={event?.note ?? ""}
       />
+      {canNotify && (
+        <div className="border-t border-rule pt-5 sm:col-span-2">
+          <NotifyCheckbox id={id("notify")} label="Email this invitation to members" />
+        </div>
+      )}
       <div className="flex flex-wrap gap-4 sm:col-span-2">
         <Button type="submit" disabled={pending}>
           {submitLabel}

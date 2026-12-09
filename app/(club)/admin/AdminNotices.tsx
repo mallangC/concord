@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/ConfirmDialog";
-import { Button, Field } from "@/components/Field";
+import { Button, Field, NotifyCheckbox } from "@/components/Field";
 import { RichText } from "@/components/RichText";
 import { formatDate } from "@/lib/format";
 import type { Notice } from "@/lib/types";
@@ -36,6 +36,7 @@ export function AdminNotices({ notices }: { notices: Notice[] }) {
       {writing && (
         <NoticeForm
           idPrefix="no-new"
+          canNotify
           submitLabel="Post notice"
           pending={pending}
           onSubmit={(form) => run(() => postNotice(form), () => setWriting(false))}
@@ -112,6 +113,7 @@ export function AdminNotices({ notices }: { notices: Notice[] }) {
 function NoticeForm({
   idPrefix,
   notice,
+  canNotify = false,
   submitLabel,
   pending,
   onSubmit,
@@ -119,6 +121,8 @@ function NoticeForm({
 }: {
   idPrefix: string;
   notice?: Notice;
+  /** Only a new notice may be emailed; edits never are. */
+  canNotify?: boolean;
   submitLabel: string;
   pending: boolean;
   onSubmit: (form: FormData) => void;
@@ -171,13 +175,18 @@ function NoticeForm({
         </p>
         {/\]\(https?:\/\/|https?:\/\//.test(body) && (
           <div className="mt-5 border-l-2 border-brass/60 pl-4">
-            <p className="text-xs uppercase tracking-[0.08em] text-moss">As members will see it</p>
+            <p className="text-xs uppercase tracking-[0.14em] text-moss">As members will see it</p>
             <p className="mt-2 max-w-[60ch] whitespace-pre-wrap break-words">
               <RichText text={body} />
             </p>
           </div>
         )}
       </div>
+      {canNotify && (
+        <div className="border-t border-rule pt-5">
+          <NotifyCheckbox id={id("notify")} label="Email this notice to members" />
+        </div>
+      )}
       <div className="flex flex-wrap gap-4">
         <Button type="submit" disabled={pending}>
           {submitLabel}

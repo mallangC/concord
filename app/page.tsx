@@ -7,7 +7,7 @@ export default function Home() {
       <header className="on-green bg-green text-paper min-h-svh flex flex-col">
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <Monogram size={112} animated className="text-brass-light" />
-          <h1 className="settle mt-10 font-display text-[clamp(3rem,10vw,7.5rem)] leading-[0.95] tracking-[0.06em]">
+          <h1 className="settle mt-10 wordmark font-display text-[clamp(2.4rem,8vw,6.25rem)] leading-[1.05]">
             Concord Club
           </h1>
           <p className="settle mt-8 max-w-[32ch] text-balance text-lg text-paper/80 italic">
@@ -17,7 +17,7 @@ export default function Home() {
         <div className="flex flex-col items-center">
           <Link
             href="/login"
-            className="settle border-b border-brass-light/60 pb-1 text-paper hover:border-paper transition-colors"
+            className="settle small-caps border-b border-brass-light/60 pb-1 text-lg text-paper hover:border-paper transition-colors"
           >
             Member sign in
           </Link>
@@ -63,7 +63,7 @@ export default function Home() {
             <p className="mt-6">
               <Link
                 href="/login"
-                className="border-b border-brass pb-0.5 hover:text-green"
+                className="small-caps border-b border-brass pb-0.5 text-lg hover:text-green"
               >
                 Sign in as a member
               </Link>
@@ -74,11 +74,11 @@ export default function Home() {
 
       <footer className="border-t border-rule px-6 py-10">
         <div className="mx-auto flex max-w-[34rem] items-center justify-between gap-6 text-sm text-moss">
-          <span className="flex items-center gap-3">
+          <span className="small-caps flex items-center gap-3 leading-snug sm:text-base">
             <Monogram size={28} className="text-brass" />
             Concord Club, Tokyo
           </span>
-          <span>Est. 2026</span>
+          <span className="small-caps whitespace-nowrap sm:text-base">Est. 2026</span>
         </div>
       </footer>
     </>

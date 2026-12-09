@@ -23,7 +23,13 @@ export function LoginForm() {
   function onSignIn(form: FormData) {
     setError("");
     startTransition(async () => {
-      const result = await signIn(String(form.get("email")), String(form.get("password")));
+      // Where an emailed link was heading, with its #fragment (which never reaches the server).
+      const next = params.get("next");
+      const result = await signIn(
+        String(form.get("email")),
+        String(form.get("password")),
+        next ? next + window.location.hash : undefined,
+      );
       if (result && !result.ok) setError(result.error);
     });
   }

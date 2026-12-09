@@ -16,6 +16,13 @@ export type Member = {
   access: Access;
 };
 
+/** A private note on a member, seen only by the owner and admins. */
+export type MemberNote = {
+  body: string;
+  updatedAt: string; // ISO timestamp
+  updatedBy: string | null; // member id
+};
+
 export type ClubEvent = {
   id: string;
   kind: "gathering" | "occasion";

@@ -39,6 +39,9 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
+    // Back to the page they asked for after signing in (e.g. from an emailed link).
+    // The browser carries any #fragment across this redirect by itself.
+    url.searchParams.set("next", pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 

@@ -111,7 +111,7 @@ export function ActionMenu({ label, groups, disabled }: Props) {
                     close();
                     item.onSelect();
                   }}
-                  className={`block w-full whitespace-nowrap px-4 py-2 text-left text-[0.95rem] outline-none focus:bg-green/10 hover:bg-green/10 ${
+                  className={`block w-full whitespace-nowrap px-4 py-2 text-left text-[1.1rem] outline-none focus:bg-green/10 hover:bg-green/10 ${
                     item.danger ? "text-oxblood" : "text-ink"
                   }`}
                 >

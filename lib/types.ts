@@ -14,6 +14,21 @@ export type Member = {
   city: City | null;
   role: Role;
   access: Access;
+  /** Copied (cc) on club emails, if the member has given one. */
+  secretaryEmail: string | null;
+  /** What the member gives on first sign-in and keeps up to date under "My details". */
+  details: MemberDetails;
+  /** False until the member has filled in their details (club mailboxes never need to). */
+  detailsComplete: boolean;
+};
+
+export type MemberDetails = {
+  familyName: string;
+  givenName: string;
+  country: string;
+  phone: string;
+  company: string;
+  jobTitle: string;
 };
 
 /** A private note on a member, seen only by the owner and admins. */

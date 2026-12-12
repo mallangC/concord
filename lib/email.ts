@@ -7,6 +7,7 @@ import type { ClubEvent, Notice } from "./types";
  * Club emails to members: an event set as an invitation, or a notice.
  * Sent through Resend's HTTP API (the same account Supabase uses for sign-in mail),
  * one message per member so no one sees anyone else's address.
+ * A member's secretary, if given, is copied (cc) on that member's message.
  *
  * Needs RESEND_API_KEY. Optional: SITE_URL (default https://concordclub.jp),
  * EMAIL_FROM (default "Concord Club <events@concordclub.jp>").
@@ -16,7 +17,8 @@ export const siteUrl = () => (process.env.SITE_URL || "https://concordclub.jp").
 const from = () => process.env.EMAIL_FROM || "Concord Club <events@concordclub.jp>";
 const replyTo = "events@concordclub.jp";
 
-export type Recipient = { email: string; name: string };
+/** `cc`: the member's secretary, copied on the same message. */
+export type Recipient = { email: string; name: string; cc?: string };
 export type SendResult = { ok: true; sent: number } | { ok: false; error: string };
 
 type Message = { subject: string; preview: string; html: string; text: string };
@@ -31,6 +33,7 @@ export async function sendToMembers(recipients: Recipient[], message: Message): 
     const batch = recipients.slice(i, i + 100).map((r) => ({
       from: from(),
       to: [r.email],
+      ...(r.cc && r.cc.toLowerCase() !== r.email.toLowerCase() ? { cc: [r.cc] } : {}),
       reply_to: replyTo,
       subject: message.subject,
       html: message.html,

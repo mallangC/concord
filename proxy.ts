@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/members", "/events", "/admin", "/set-password"];
+const PROTECTED = ["/members", "/events", "/admin", "/account", "/welcome", "/set-password"];
 
 /** Refreshes the Supabase session cookie and turns signed-out visitors away. */
 export async function proxy(request: NextRequest) {

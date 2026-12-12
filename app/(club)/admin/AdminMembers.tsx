@@ -154,7 +154,25 @@ export function AdminMembers({
                   {m.role !== "member" && (
                     <span className="ml-2 inline-block text-sm italic text-brass">{m.role}</span>
                   )}
+                  {(m.details.jobTitle || m.details.company) && (
+                    <div className="text-sm italic text-ink">
+                      {[m.details.jobTitle, m.details.company].filter(Boolean).join(", ")}
+                    </div>
+                  )}
                   <div className="break-all text-sm text-moss">{m.email}</div>
+                  {m.access === "active" && !m.detailsComplete && (
+                    <div className="text-sm italic text-moss">Details not given yet</div>
+                  )}
+                  {(m.details.phone || m.details.country) && (
+                    <div className="text-sm text-moss">
+                      {[m.details.phone, m.details.country].filter(Boolean).join(" · ")}
+                    </div>
+                  )}
+                  {m.secretaryEmail && (
+                    <div className="break-all text-sm text-moss">
+                      <span className="italic">Secretary (cc):</span> {m.secretaryEmail}
+                    </div>
+                  )}
                   {/* The City column is hidden on small screens, so show it here instead. */}
                   {m.city && <div className="mt-0.5 text-sm text-ink sm:hidden">{m.city}</div>}
                   {notes[m.id] && noting !== m.id && (

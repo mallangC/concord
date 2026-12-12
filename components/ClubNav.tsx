@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "@/app/login/actions";
 import { Monogram } from "./Monogram";
 
 const links = [
   { href: "/members", label: "Notices" },
   { href: "/events", label: "Events" },
   { href: "/admin", label: "Admin", adminOnly: true },
+  // Where Sign out used to be: the member's details, with Sign out inside.
+  { href: "/account", label: "My details" },
 ];
 
 export function ClubNav({ isAdmin }: { isAdmin: boolean }) {
@@ -42,11 +43,6 @@ export function ClubNav({ isAdmin }: { isAdmin: boolean }) {
                 </Link>
               );
             })}
-          <form action={signOut}>
-            <button className="border-b border-transparent pb-0.5 text-paper/70 hover:text-paper">
-              Sign out
-            </button>
-          </form>
         </nav>
       </div>
     </header>

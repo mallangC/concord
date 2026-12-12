@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/dal";
 import { eventEmail, noticeEmail, sendToMembers, type SendResult } from "@/lib/email";
 import { formatTime } from "@/lib/format";
 import { mapHref } from "@/lib/links";
+import { SITE_TEXT, type SiteTextKey } from "@/lib/site";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { CITIES, type ActionResult, type City, type Reply, type Role } from "@/lib/types";
 
@@ -231,11 +232,12 @@ export async function createEvent(form: FormData): Promise<ActionResult> {
 /** Active members (the owner and admins included): those who can sign in and read it. */
 async function recipients() {
   const supabase = await createClient();
-  const { data } = await supabase.from("profiles").select("email, full_name").eq("access", "active");
+  // "*" so this still works before the secretary_email column exists.
+  const { data } = await supabase.from("profiles").select("*").eq("access", "active");
   // The club's own mailboxes (admin@ and its aliases) never receive the member emails.
   return (data ?? [])
     .filter((p) => p.email && !p.email.toLowerCase().endsWith("@concordclub.jp"))
-    .map((p) => ({ email: p.email, name: p.full_name }));
+    .map((p) => ({ email: p.email, name: p.full_name, cc: p.secretary_email || undefined }));
 }
 
 function sentNote(sent: SendResult, what: string) {
@@ -325,4 +327,31 @@ export async function removeNotice(id: string): Promise<ActionResult> {
   if (error) return { ok: false, error: "The notice couldn't be removed. Try again." };
   refresh();
   return { ok: true, message: "Notice removed." };
+}
+
+// ---------------------------------------------------------------- site text
+
+/** Changes a piece of site text, such as the home page introduction. Empty restores the original. */
+export async function saveSiteText(key: SiteTextKey, value: string): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const spec = SITE_TEXT[key];
+  if (!spec) return { ok: false, error: "That text can't be changed here." };
+  const text = value.replace(/\s+/g, " ").trim();
+  if (text.length > spec.max) return { ok: false, error: `Keep it under ${spec.max} characters.` };
+
+  const supabase = await createClient();
+  const { error } = text
+    ? await supabase
+        .from("site_settings")
+        .upsert({ key, value: text, updated_at: new Date().toISOString(), updated_by: me.id })
+    : await supabase.from("site_settings").delete().eq("key", key);
+  if (error) {
+    console.error("saveSiteText", error);
+    if (error.code === "PGRST205" || error.code === "42P01") {
+      return { ok: false, error: "Site text isn't set up in the database yet (the site_settings table is missing)." };
+    }
+    return { ok: false, error: "The text couldn't be saved. Try again." };
+  }
+  refresh();
+  return { ok: true, message: text ? "Saved. The home page shows the new wording now." : "The original wording is back on the home page." };
 }

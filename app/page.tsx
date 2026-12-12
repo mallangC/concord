@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { Monogram } from "@/components/Monogram";
+import { getSiteText } from "@/lib/site";
 
-export default function Home() {
+// The introduction is edited from the admin page, so read it on every visit.
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const tagline = await getSiteText("tagline");
   return (
     <>
       <header className="on-green bg-green text-paper min-h-svh flex flex-col">
@@ -11,7 +16,7 @@ export default function Home() {
             Concord Club
           </h1>
           <p className="settle mt-8 max-w-[32ch] text-balance text-lg text-paper/80 italic">
-            A private society for business leaders of Tokyo, Seoul and Taipei.
+            {tagline}
           </p>
         </div>
         <div className="flex flex-col items-center">

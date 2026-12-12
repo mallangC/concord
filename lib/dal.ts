@@ -11,6 +11,15 @@ type ProfileRow = {
   city: Member["city"];
   role: Member["role"];
   access: Member["access"];
+  secretary_email?: string | null;
+  // Optional: absent until the member_details migration has run.
+  family_name?: string | null;
+  given_name?: string | null;
+  country?: string | null;
+  phone?: string | null;
+  company?: string | null;
+  job_title?: string | null;
+  details_completed_at?: string | null;
 };
 
 type EventRow = {
@@ -34,6 +43,18 @@ const toMember = (p: ProfileRow): Member => ({
   city: p.city,
   role: p.role,
   access: p.access,
+  secretaryEmail: p.secretary_email ?? null,
+  details: {
+    familyName: p.family_name ?? "",
+    givenName: p.given_name ?? "",
+    country: p.country ?? "",
+    phone: p.phone ?? "",
+    company: p.company ?? "",
+    jobTitle: p.job_title ?? "",
+  },
+  detailsComplete:
+    p.details_completed_at !== null || // set, or the column doesn't exist yet (undefined)
+    p.email.toLowerCase().endsWith("@concordclub.jp"), // the club's own accounts
 });
 
 const toEvent = (e: EventRow): ClubEvent => ({
@@ -50,8 +71,11 @@ const toEvent = (e: EventRow): ClubEvent => ({
   mapUrl: e.map_url ?? null,
 });
 
-/** The signed-in member, or a redirect. Read once per request. */
-export const getMember = cache(async (): Promise<Member> => {
+/**
+ * The signed-in member, or a redirect. Read once per request.
+ * Doesn't ask for details: only for the pages where they are filled in.
+ */
+export const getSignedInMember = cache(async (): Promise<Member> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const uid = data?.claims?.sub;
@@ -59,7 +83,7 @@ export const getMember = cache(async (): Promise<Member> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, email, full_name, city, role, access")
+    .select("*")
     .eq("id", uid)
     .single<ProfileRow>();
 
@@ -67,6 +91,13 @@ export const getMember = cache(async (): Promise<Member> => {
   if (profile.access === "invited") redirect("/set-password");
   if (profile.access === "suspended") redirect("/login?error=suspended");
   return toMember(profile);
+});
+
+/** The signed-in member with their details filled in; otherwise off to fill them in. */
+export const getMember = cache(async (): Promise<Member> => {
+  const member = await getSignedInMember();
+  if (!member.detailsComplete) redirect("/welcome");
+  return member;
 });
 
 export async function requireAdmin() {
@@ -117,7 +148,7 @@ export async function getAllMembers(): Promise<Member[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, email, full_name, city, role, access")
+    .select("*")
     .order("created_at", { ascending: true })
     .returns<ProfileRow[]>();
   if (error) throw error;

@@ -25,7 +25,7 @@ async function Dashboard() {
   ]);
   const today = todayInTokyo();
   const next = events.find((e) => e.date >= today);
-  const firstName = member.name.split(" ")[0];
+  const firstName = member.details.givenName || member.name.split(" ")[0];
 
   return (
     <>
